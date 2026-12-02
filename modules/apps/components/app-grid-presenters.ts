@@ -508,12 +508,19 @@ export function buildActiveAppOperations(params: {
   );
 }
 
+/** Key an app's place in the saved order: container ids change on every recreate, names don't. */
+export function appOrderKey(app: { id: string; containerName?: string | null }): string {
+  return app.id.startsWith(UNMANAGED_APP_ID_PREFIX) && app.containerName
+    ? `container-name:${app.containerName}`
+    : app.id;
+}
+
 /** Saved order first; apps the order doesn't know keep their original relative order at the end. */
-export function sortAppsByOrder<T extends { id: string }>(apps: T[], order: string[]): T[] {
+export function sortAppsByOrder<T extends { id: string; containerName?: string | null }>(apps: T[], order: string[]): T[] {
   if (order.length === 0) return apps;
   const rank = new Map(order.map((id, index) => [id, index]));
   return apps
-    .map((app, index) => ({ app, key: rank.get(app.id) ?? order.length + index }))
+    .map((app, index) => ({ app, key: rank.get(appOrderKey(app)) ?? order.length + index }))
     .sort((a, b) => a.key - b.key)
     .map(({ app }) => app);
 }

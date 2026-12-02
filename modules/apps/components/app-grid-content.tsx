@@ -3,6 +3,7 @@
 import { getStoreOperationActionLabel } from "@/lib/shared/store-operations";
 import {
   getAppVisualState,
+  appOrderKey,
   moveAppInOrder,
   type ActiveAppOperation,
   type AppItem,
@@ -152,7 +153,8 @@ export function AppGridContent({
                 onDrop={(event) => {
                   event.preventDefault();
                   if (draggedAppId && onReorder) {
-                    onReorder(moveAppInOrder(apps.map((item) => item.id), draggedAppId, app.id));
+                    const dragged = apps.find((item) => item.id === draggedAppId);
+                    if (dragged) onReorder(moveAppInOrder(apps.map(appOrderKey), appOrderKey(dragged), appOrderKey(app)));
                   }
                   setDraggedAppId(null);
                   setDropTargetId(null);
