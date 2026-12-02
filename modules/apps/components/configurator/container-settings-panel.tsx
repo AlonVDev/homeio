@@ -6,6 +6,7 @@ import { useUnmanagedContainers } from "@/modules/apps/hooks/useUnmanagedContain
 import { Container, Loader2 } from "@/components/icons/platform-icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { isHttpLink, resolveHost } from "@/lib/shared/app-links";
 
 type FormState = {
   displayName: string;
@@ -15,16 +16,6 @@ type FormState = {
 
 const EMPTY_FORM: FormState = { displayName: "", iconUrl: "", dashboardUrl: "" };
 
-function isHttpUrl(value: string) {
-  if (value.length === 0) return true;
-  if (!/^https?:\/\//i.test(value)) return false;
-  try {
-    new URL(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Settings for a container Homeio did not deploy (#55). Its compose file is
@@ -62,8 +53,8 @@ export function ContainerSettingsPanel({
 
   const iconUrl = form.iconUrl.trim();
   const dashboardUrl = form.dashboardUrl.trim();
-  const iconUrlValid = isHttpUrl(iconUrl);
-  const dashboardUrlValid = isHttpUrl(dashboardUrl);
+  const iconUrlValid = isHttpLink(iconUrl);
+  const dashboardUrlValid = isHttpLink(dashboardUrl);
   const canSave = iconUrlValid && dashboardUrlValid && !saveMutation.isPending;
 
   function update(patch: Partial<FormState>) {
@@ -101,7 +92,7 @@ export function ContainerSettingsPanel({
             {iconUrl && iconUrlValid && !iconFailed ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={iconUrl}
+                src={resolveHost(iconUrl) ?? ""}
                 alt=""
                 className="size-full object-cover"
                 onError={() => setIconFailed(true)}

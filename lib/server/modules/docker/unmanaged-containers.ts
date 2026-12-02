@@ -10,6 +10,7 @@ import {
   summarizeContainers,
 } from "@/lib/shared/app-condition";
 import type { UnmanagedContainer } from "@/lib/shared/contracts/docker";
+import { LINK_APP_PREFIX } from "@/lib/shared/app-links";
 
 const COMPOSE_PROJECT_LABEL = "com.docker.compose.project";
 
@@ -30,6 +31,9 @@ function toContainerName(names: string[] | undefined, id: string) {
  * else was started by something else -- CasaOS, Portainer, a bare `docker run`
  * -- and is surfaced read-only for now. Homeio's own components, such as the
  * Cloudflare connector, are neither: they live in Settings.
+ *
+ * Link tiles (customizations named "link:<id>" with a dashboard link) come
+ * along too: no container, just an app that opens the link.
  */
 export async function listUnmanagedContainers(): Promise<UnmanagedContainer[]> {
   const [containers, stacks, customizations] = await Promise.all([
@@ -50,7 +54,7 @@ export async function listUnmanagedContainers(): Promise<UnmanagedContainer[]> {
 
   const managedProjects = new Set(stacks.map((stack) => stack.stackName));
 
-  return containers
+  const fromDocker = containers
     .filter((container) => {
       if (homeioComponentOf(container)) return false;
       const project = container.Labels?.[COMPOSE_PROJECT_LABEL];
@@ -73,6 +77,23 @@ export async function listUnmanagedContainers(): Promise<UnmanagedContainer[]> {
         iconUrl: customization?.iconUrl ?? null,
         dashboardUrl: customization?.dashboardUrl ?? null,
       };
-    })
-    .sort((left, right) => left.name.localeCompare(right.name));
+    });
+
+  const links: UnmanagedContainer[] = [...customizations]
+    .filter(([name, link]) => name.startsWith(LINK_APP_PREFIX) && link.dashboardUrl)
+    .map(([name, link]) => ({
+      id: name,
+      name,
+      image: "",
+      state: "link",
+      status: "",
+      condition: { condition: "running", exitCode: null },
+      composeProject: null,
+      displayName: link.displayName,
+      iconUrl: link.iconUrl,
+      dashboardUrl: link.dashboardUrl,
+      kind: "link",
+    }));
+
+  return [...fromDocker, ...links].sort((left, right) => left.name.localeCompare(right.name));
 }

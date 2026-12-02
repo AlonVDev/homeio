@@ -75,7 +75,7 @@ export function AppGridContextMenu({
         title={!hasDashboardUrl ? "No web port configured for this app." : undefined}
         onClick={() => onAction("open-tab")}
       />
-      {app.status === "running" || app.status === "partial" ? (
+      {app.link ? null : app.status === "running" || app.status === "partial" ? (
         <AppGridContextMenuItem
           icon={mobileIcon(Stop24Regular, <Square className="size-3.5" />)}
           label="Stop Container"
@@ -90,34 +90,40 @@ export function AppGridContextMenu({
           onClick={() => onAction("start")}
         />
       )}
-      <AppGridContextMenuItem
-        icon={mobileIcon(ArrowRepeatAll24Regular, <RotateCcw className="size-3.5" />)}
-        label="Restart Container"
-        disabled={isBusy}
-        onClick={() => onAction("restart")}
-      />
-      <AppGridContextMenuItem
-        icon={mobileIcon(DocumentText24Regular, <ScrollText className="size-3.5" />)}
-        label="View Logs"
-        onClick={() => onAction("logs")}
-      />
-      <AppGridContextMenuItem
-        icon={mobileIcon(Code24Regular, <TerminalSquare className="size-3.5" />)}
-        label="Open in Terminal"
-        onClick={() => onAction("terminal")}
-      />
+      {!app.link && (
+        <>
+          <AppGridContextMenuItem
+            icon={mobileIcon(ArrowRepeatAll24Regular, <RotateCcw className="size-3.5" />)}
+            label="Restart Container"
+            disabled={isBusy}
+            onClick={() => onAction("restart")}
+          />
+          <AppGridContextMenuItem
+            icon={mobileIcon(DocumentText24Regular, <ScrollText className="size-3.5" />)}
+            label="View Logs"
+            onClick={() => onAction("logs")}
+          />
+          <AppGridContextMenuItem
+            icon={mobileIcon(Code24Regular, <TerminalSquare className="size-3.5" />)}
+            label="Open in Terminal"
+            onClick={() => onAction("terminal")}
+          />
+        </>
+      )}
       <div className="mx-2 my-1 h-px bg-border" />
       <AppGridContextMenuItem
         icon={mobileIcon(Settings24Regular, <Settings2 className="size-3.5" />)}
         label="App Settings"
         onClick={() => onAction("settings")}
       />
-      <AppGridContextMenuItem
-        icon={mobileIcon(ArrowClockwise24Regular, <RefreshCw className="size-3.5" />)}
-        label="Check Updates"
-        disabled={isBusy}
-        onClick={() => onAction("update")}
-      />
+      {!app.link && (
+        <AppGridContextMenuItem
+          icon={mobileIcon(ArrowClockwise24Regular, <RefreshCw className="size-3.5" />)}
+          label="Check Updates"
+          disabled={isBusy}
+          onClick={() => onAction("update")}
+        />
+      )}
       <AppGridContextMenuItem
         icon={mobileIcon(Copy24Regular, <Copy className="size-3.5" />)}
         label="Copy URL"
@@ -125,14 +131,19 @@ export function AppGridContextMenu({
         title={!hasDashboardUrl ? "No web port configured for this app." : undefined}
         onClick={() => onAction("copy-url")}
       />
-      <div className="mx-2 my-1 h-px bg-border" />
-      <AppGridContextMenuItem
-        icon={mobileIcon(Delete24Regular, <Trash2 className="size-3.5 text-status-red" />)}
-        label="Remove App"
-        danger
-        disabled={isBusy}
-        onClick={() => onAction("remove")}
-      />
+      {/* A link tile is removed by clearing its fields in App Settings. */}
+      {!app.link && (
+        <>
+          <div className="mx-2 my-1 h-px bg-border" />
+          <AppGridContextMenuItem
+            icon={mobileIcon(Delete24Regular, <Trash2 className="size-3.5 text-status-red" />)}
+            label="Remove App"
+            danger
+            disabled={isBusy}
+            onClick={() => onAction("remove")}
+          />
+        </>
+      )}
     </>
   );
 

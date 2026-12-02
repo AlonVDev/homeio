@@ -61,6 +61,8 @@ export type UnmanagedContainer = {
   iconUrl: string | null;
   /** Link "Open Dashboard" goes to; disabled when null. */
   dashboardUrl: string | null;
+  /** "link": not a container, only a tile that opens dashboardUrl. */
+  kind?: "link";
 };
 
 /** What an operator can change about a container Homeio did not deploy. */

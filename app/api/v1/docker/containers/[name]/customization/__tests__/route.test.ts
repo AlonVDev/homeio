@@ -58,6 +58,24 @@ describe("PUT /api/v1/docker/containers/:name/customization", () => {
     expect(saveContainerCustomization).not.toHaveBeenCalled();
   });
 
+  it("saves a link tile whose links use {host}", async () => {
+    const link = { displayName: "Porchlight", iconUrl: "http://{host}/app-icons/porchlight.svg", dashboardUrl: "http://{host}:12027" };
+    vi.mocked(saveContainerCustomization).mockResolvedValueOnce(link);
+
+    const response = await put("link:porchlight", link);
+
+    expect(response.status).toBe(200);
+    expect(saveContainerCustomization).toHaveBeenCalledWith("link:porchlight", link);
+  });
+
+  it("rejects a link tile name with anything after the prefix but a plain id", async () => {
+    for (const name of ["link:", "link:../x", "links:porchlight", "link:link:x"]) {
+      const response = await put(name, { displayName: "x" });
+      expect(response.status, name).toBe(400);
+    }
+    expect(saveContainerCustomization).not.toHaveBeenCalled();
+  });
+
   it("rejects a name Docker would never give a container", async () => {
     const response = await put("../etc", { displayName: "x" });
 

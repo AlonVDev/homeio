@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   buildUnmanagedAppItems,
+  getAppVisualState,
   requireAppActionTarget,
 } from "@/modules/apps/components/app-grid-presenters";
+import { isHttpLink, resolveHost } from "@/lib/shared/app-links";
 import type { UnmanagedContainer } from "@/lib/shared/contracts/docker";
 
 function container(overrides: Partial<UnmanagedContainer>): UnmanagedContainer {
@@ -50,5 +52,41 @@ describe("buildUnmanagedAppItems", () => {
       containerName: "jellyfin",
       unmanaged: true,
     });
+  });
+});
+
+describe("link tiles", () => {
+  const link = container({
+    id: "link:porchlight",
+    name: "link:porchlight",
+    image: "",
+    state: "link",
+    status: "",
+    displayName: null,
+    iconUrl: "http://{host}/app-icons/porchlight.svg",
+    dashboardUrl: "http://{host}:12027",
+    kind: "link",
+  });
+
+  it("is an app with no container actions, named after its id", () => {
+    const [item] = buildUnmanagedAppItems([link]);
+
+    expect(item.name).toBe("porchlight");
+    expect(item.link).toBe(true);
+    expect(item.category).toBe("Links");
+    expect(getAppVisualState(item).title).toBe("Link");
+  });
+
+  it("fills {host} with the host Homeio was opened on", () => {
+    expect(resolveHost("http://{host}:12027", "kartz-server.example.ts.net")).toBe("http://kartz-server.example.ts.net:12027");
+    expect(resolveHost(null, "x")).toBeNull();
+    expect(isHttpLink("http://{host}:12027")).toBe(true);
+    expect(isHttpLink("ftp://{host}")).toBe(false);
+  });
+
+  it("leaves real containers unchanged", () => {
+    const [item] = buildUnmanagedAppItems([container({})]);
+    expect(item.link).toBeUndefined();
+    expect(item.category).toBe("Containers");
   });
 });

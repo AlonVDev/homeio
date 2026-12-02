@@ -7,6 +7,7 @@ import type {
   StoreOperationStatus,
 } from "@/lib/shared/contracts/apps";
 import type { UnmanagedContainer } from "@/lib/shared/contracts/docker";
+import { LINK_APP_PREFIX, resolveHost } from "@/lib/shared/app-links";
 import type { AppCondition, AppConditionSummary } from "@/lib/shared/app-condition";
 import {
   AlertTriangle,
@@ -61,6 +62,8 @@ export type AppItem = {
   updateAvailable: boolean;
   /** Finer state from the server; the desktop falls back to status without it. */
   condition?: AppConditionSummary | null;
+  /** Only a link (no container): opens, but has no container actions. */
+  link?: true;
 };
 
 export type AppActionTarget = {
@@ -330,6 +333,8 @@ export function getAppVisualState(app: AppItem): AppVisualState {
     };
   }
 
+  if (app.link) return { ...PLAIN, title: "Link" };
+
   if (app.status === "unmanaged") {
     const condition = app.condition ?? { condition: "unknown" as const, exitCode: null };
     const visual = conditionVisual(condition.condition, condition.exitCode);
@@ -357,21 +362,23 @@ export function buildUnmanagedAppItems(
 ): AppItem[] {
   return containers.map((container) => {
     const visual = pickVisual(container.name, container.id);
+    const link = container.kind === "link";
 
     return {
       id: `${UNMANAGED_APP_ID_PREFIX}${container.id}`,
-      name: container.displayName ?? container.name,
+      name: container.displayName ?? (link ? container.name.slice(LINK_APP_PREFIX.length) : container.name),
       icon: visual.icon,
-      logoUrl: container.iconUrl,
+      logoUrl: resolveHost(container.iconUrl),
       color: visual.color,
       bgColor: visual.bgColor,
       status: "unmanaged" as const,
       condition: container.condition,
-      category: "Containers",
+      category: link ? "Links" : "Containers",
       webUiPort: null,
-      webUiUrl: container.dashboardUrl,
+      webUiUrl: resolveHost(container.dashboardUrl),
       containerName: container.name,
       updateAvailable: false,
+      ...(link ? { link: true as const } : {}),
     } satisfies AppItem;
   });
 }
