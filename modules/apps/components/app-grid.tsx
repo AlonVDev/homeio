@@ -20,6 +20,8 @@ type AppGridProps = {
   onOpenTerminal?: (target: AppActionTarget) => void;
   onOpenSettings?: (target: AppActionTarget) => void;
   onCopyUrl?: (target: AppActionTarget) => void;
+  appOrder?: string[];
+  onReorder?: (appIds: string[]) => void;
 };
 
 export function AppGrid({
@@ -33,6 +35,8 @@ export function AppGrid({
   onOpenTerminal,
   onOpenSettings,
   onCopyUrl,
+  appOrder,
+  onReorder,
 }: AppGridProps) {
   const controller = useAppGridController({
     onCopyUrl,
@@ -40,6 +44,7 @@ export function AppGrid({
     onOpenSettings,
     onOpenTerminal,
     onViewLogs,
+    appOrder,
   });
 
   return (
@@ -74,6 +79,7 @@ export function AppGrid({
           void controller.openDashboardForApp(app);
         }}
         primaryOperation={controller.primaryOperation}
+        onReorder={onReorder}
       />
 
       {controller.contextMenu && !mobile ? (

@@ -24,6 +24,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui
 
 type AppGridAction =
   | "open"
+  | "open-tab"
   | "start"
   | "stop"
   | "restart"
@@ -66,6 +67,13 @@ export function AppGridContextMenu({
         disabled={!hasDashboardUrl}
         title={!hasDashboardUrl ? "No web port configured for this app." : undefined}
         onClick={() => onAction("open")}
+      />
+      <AppGridContextMenuItem
+        icon={mobileIcon(Open24Regular, <ExternalLink className="size-3.5" />)}
+        label="Open in New Tab"
+        disabled={!hasDashboardUrl}
+        title={!hasDashboardUrl ? "No web port configured for this app." : undefined}
+        onClick={() => onAction("open-tab")}
       />
       {app.status === "running" || app.status === "partial" ? (
         <AppGridContextMenuItem

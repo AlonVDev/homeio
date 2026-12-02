@@ -306,7 +306,7 @@ export function Window({
       )}
 
       {/* Window content */}
-      <div className={mobile ? "mobile-window-content min-h-0 flex-1 overflow-hidden" : "flex-1 overflow-hidden bg-card/90 backdrop-blur-2xl"}>
+      <div className={`${mobile ? "mobile-window-content min-h-0 flex-1 overflow-hidden" : "flex-1 overflow-hidden bg-card/90 backdrop-blur-2xl"} ${isDragging || isResizing ? "pointer-events-none" : ""}`}>
         <OverlayActivityContext.Provider value={!hidden && !isClosing}>
           <MobileWindowPageContext.Provider value={mobile ? setMobilePage : null}>
             {children}

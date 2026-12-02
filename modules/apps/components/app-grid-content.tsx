@@ -3,6 +3,7 @@
 import { getStoreOperationActionLabel } from "@/lib/shared/store-operations";
 import {
   getAppVisualState,
+  moveAppInOrder,
   type ActiveAppOperation,
   type AppItem,
 } from "@/modules/apps/components/app-grid-presenters";
@@ -24,6 +25,7 @@ type AppGridContentProps = {
   onAppContextMenu: (event: MouseEvent, app: AppItem) => void;
   onOpenApp: (app: AppItem) => void;
   primaryOperation: ActiveAppOperation | null;
+  onReorder?: (appIds: string[]) => void;
 };
 
 export function AppGridContent({
@@ -39,8 +41,11 @@ export function AppGridContent({
   onAppContextMenu,
   onOpenApp,
   primaryOperation,
+  onReorder,
 }: AppGridContentProps) {
   const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
+  const [draggedAppId, setDraggedAppId] = useState<string | null>(null);
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   const iconContainerClass =
     iconSize === "small"
       ? "size-12 rounded-xl"
@@ -133,8 +138,37 @@ export function AppGridContent({
             const BadgeIcon = visualState.badgeIcon;
 
             return (
-              <div key={app.id} className="flex min-w-0 flex-col items-center">
+              <div
+                key={app.id}
+                className={`flex min-w-0 flex-col items-center rounded-xl ${
+                  dropTargetId === app.id && draggedAppId !== app.id ? "ring-2 ring-primary/60" : ""
+                } ${draggedAppId === app.id ? "opacity-40" : ""}`}
+                onDragOver={(event) => {
+                  if (!draggedAppId) return;
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "move";
+                  if (dropTargetId !== app.id) setDropTargetId(app.id);
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (draggedAppId && onReorder) {
+                    onReorder(moveAppInOrder(apps.map((item) => item.id), draggedAppId, app.id));
+                  }
+                  setDraggedAppId(null);
+                  setDropTargetId(null);
+                }}
+              >
               <button
+                draggable={Boolean(onReorder)}
+                onDragStart={(event) => {
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", app.id);
+                  setDraggedAppId(app.id);
+                }}
+                onDragEnd={() => {
+                  setDraggedAppId(null);
+                  setDropTargetId(null);
+                }}
                 onClick={() => onOpenApp(app)}
                 onContextMenu={(event) => onAppContextMenu(event, app)}
                 className={`group flex flex-col items-center gap-2 rounded-xl p-2 cursor-pointer ${

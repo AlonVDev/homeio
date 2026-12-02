@@ -40,6 +40,8 @@ export type AppearanceSettings = {
   dockPosition: DockPosition
   /** Server-wide weather location; null falls back to the browser's geolocation. */
   weatherLocation: WeatherLocation | null
+  /** App ids in the order the user dragged them to; apps not listed follow. */
+  appOrder: string[]
 }
 
 export const APPEARANCE_CHANGED_EVENT = "desktop.appearance.changed"
@@ -86,6 +88,7 @@ export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {
   animationsEnabled: true,
   dockPosition: "bottom",
   weatherLocation: null,
+  appOrder: [],
 }
 
 const desktopThemes: DesktopTheme[] = ["dark", "light", "system"]
@@ -176,7 +179,14 @@ export function sanitizeAppearanceSettings(input: unknown): AppearanceSettings {
       ? value.dockPosition
       : DEFAULT_APPEARANCE_SETTINGS.dockPosition,
     weatherLocation: sanitizeWeatherLocation(value.weatherLocation),
+    appOrder: sanitizeAppOrder(value.appOrder),
   }
+}
+
+function sanitizeAppOrder(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const ids = value.filter((id): id is string => typeof id === "string" && id.length > 0 && id.length <= 200)
+  return [...new Set(ids)].slice(0, 500)
 }
 
 export function dispatchAppearanceChangedEvent() {

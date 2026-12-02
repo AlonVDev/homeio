@@ -507,3 +507,24 @@ export function buildActiveAppOperations(params: {
     right.updatedAt.localeCompare(left.updatedAt),
   );
 }
+
+/** Saved order first; apps the order doesn't know keep their original relative order at the end. */
+export function sortAppsByOrder<T extends { id: string }>(apps: T[], order: string[]): T[] {
+  if (order.length === 0) return apps;
+  const rank = new Map(order.map((id, index) => [id, index]));
+  return apps
+    .map((app, index) => ({ app, key: rank.get(app.id) ?? order.length + index }))
+    .sort((a, b) => a.key - b.key)
+    .map(({ app }) => app);
+}
+
+/** Moves `draggedId` to where `targetId` sits and returns the full new id order. */
+export function moveAppInOrder(ids: string[], draggedId: string, targetId: string): string[] {
+  const from = ids.indexOf(draggedId);
+  const to = ids.indexOf(targetId);
+  if (from < 0 || to < 0 || from === to) return ids;
+  const next = [...ids];
+  next.splice(from, 1);
+  next.splice(to, 0, draggedId);
+  return next;
+}

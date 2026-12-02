@@ -3,6 +3,7 @@
 import {
   Activity,
   Bell,
+  ExternalLink,
   FolderOpen,
   HardDrive,
   Package,
@@ -297,6 +298,13 @@ function DesktopShellInner() {
     });
     setFocusedWindow(id);
   }, [focusedWindow, isMobile, mobilePage]);
+
+  const [appWindows, setAppWindows] = useState<Record<string, AppActionTarget>>({});
+  const openAppWindow = useCallback((target: AppActionTarget) => {
+    const id = `app:${target.appId}`;
+    setAppWindows((prev) => ({ ...prev, [id]: target }));
+    openWindow(id);
+  }, [openWindow]);
 
   const minimizeWindow = useCallback(
     (id: string) => {
@@ -844,11 +852,56 @@ function DesktopShellInner() {
               setAppSettingsTarget(target);
               openWindow("app-settings");
             }}
+            onOpenDashboard={openAppWindow}
+            appOrder={appearance.appOrder}
+            onReorder={(appOrder) => updateAppearance({ appOrder })}
           />}
           {!isMobile && <SystemWidgets />}
         </div>}
 
         {/* Windows */}
+        {Object.entries(appWindows).map(([id, target]) =>
+          openWindows.includes(id) ? (
+            <Window
+              key={id}
+              mobile={isMobile}
+              inactive={isMobile && focusedWindow !== id}
+              title={target.appName}
+              icon={<ExternalLink className="size-4 text-primary" />}
+              onClose={() => closeWindow(id)}
+              onMinimize={() => minimizeWindow(id)}
+              defaultWidth={1200}
+              defaultHeight={760}
+              zIndex={getWindowZ(id)}
+              dockPosition={appearance.dockPosition}
+              onFocus={() => setFocusedWindow(id)}
+              isClosing={closingWindows.includes(id)}
+              isMinimized={minimizedWindows.includes(id)}
+              animationsEnabled={appearance.animationsEnabled}
+            >
+              <div className="flex h-full flex-col">
+                <div className="flex items-center gap-2 border-b border-glass-border/40 px-3 py-1.5 text-2xs text-muted-foreground">
+                  <span className="min-w-0 flex-1 truncate font-mono">{target.dashboardUrl}</span>
+                  <a
+                    href={target.dashboardUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 rounded px-2 py-0.5 hover:bg-foreground/10 hover:text-foreground"
+                  >
+                    Open in new tab
+                  </a>
+                </div>
+                <iframe
+                  src={target.dashboardUrl}
+                  title={target.appName}
+                  className="min-h-0 w-full flex-1 border-0 bg-background"
+                  allow="fullscreen; clipboard-read; clipboard-write; autoplay"
+                />
+              </div>
+            </Window>
+          ) : null,
+        )}
+
         {openWindows.includes("files") && (
           <Window
             mobile={isMobile}

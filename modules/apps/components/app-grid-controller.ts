@@ -6,6 +6,7 @@ import {
   buildUnmanagedAppItems,
   requireAppActionTarget,
   resolveAppActionTarget,
+  sortAppsByOrder,
   type AppActionTarget,
   type AppGridStatus,
   type AppItem,
@@ -18,8 +19,11 @@ import { useEffect, useMemo, useState } from "react";
 import { isStoreOperationActiveStatus } from "@/lib/shared/store-operations";
 import { toast } from "sonner";
 
+const NO_ORDER: string[] = [];
+
 type AppGridMenuAction =
   | "open"
+  | "open-tab"
   | "start"
   | "stop"
   | "restart"
@@ -36,6 +40,7 @@ type UseAppGridControllerOptions = {
   onOpenSettings?: (target: AppActionTarget) => void;
   onOpenTerminal?: (target: AppActionTarget) => void;
   onViewLogs?: (target: AppActionTarget) => void;
+  appOrder?: string[];
 };
 
 export function useAppGridController({
@@ -44,6 +49,7 @@ export function useAppGridController({
   onOpenSettings,
   onOpenTerminal,
   onViewLogs,
+  appOrder = NO_ORDER,
 }: UseAppGridControllerOptions) {
   const installedAppsQuery = useInstalledApps();
   const unmanagedContainersQuery = useUnmanagedContainers();
@@ -89,7 +95,7 @@ export function useAppGridController({
   );
 
   const apps = useMemo(
-    () => [
+    () => sortAppsByOrder([
       ...buildAppItems({
         installedApps,
         installedCatalogApps,
@@ -98,8 +104,9 @@ export function useAppGridController({
       }),
       // Appended, so Homeio's own apps keep the front of the grid.
       ...buildUnmanagedAppItems(unmanagedContainers),
-    ],
+    ], appOrder),
     [
+      appOrder,
       installedApps,
       installedCatalogApps,
       operationsByApp,
@@ -183,7 +190,7 @@ export function useAppGridController({
     setContextMenu({ x, y, appId: app.id, anchor: opener?.getBoundingClientRect() ?? null, opener });
   }
 
-  async function openDashboardForApp(app: AppItem) {
+  async function openDashboardForApp(app: AppItem, inNewTab = false) {
     setActionError(null);
 
     try {
@@ -195,7 +202,7 @@ export function useAppGridController({
         return;
       }
 
-      if (onOpenDashboard) {
+      if (onOpenDashboard && !inNewTab) {
         onOpenDashboard(resolvedTarget);
       } else {
         window.open(
@@ -213,8 +220,8 @@ export function useAppGridController({
     try {
       setActionError(null);
 
-      if (action === "open") {
-        await openDashboardForApp(menuApp);
+      if (action === "open" || action === "open-tab") {
+        await openDashboardForApp(menuApp, action === "open-tab");
       } else if (action === "start") {
         updateAppStatus(menuApp.id, "running");
         try {
