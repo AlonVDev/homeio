@@ -4,7 +4,7 @@ A fork of [doctor-io/homeio](https://github.com/doctor-io/homeio) (AGPL-3.0) tha
 
 ## Branches
 - `kartz`: this server's changes on top of an upstream release tag. **The server builds from this branch.**
-- `main`: kept equal to `kartz` for browsing on GitHub.
+- `main`: mirrors upstream only. **Never commit, merge or push the server's changes to `main`.** All server edits go on `kartz`.
 - `upstream` remote: doctor-io/homeio. Do not open PRs upstream unless asked.
 
 ## What the fork adds
